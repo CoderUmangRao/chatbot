@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>API Debug Test</title>
+<style>
+body { font-family: Arial, sans-serif; padding: 30px; max-width: 700px; margin: 0 auto; }
+h2 { color: #1e293b; }
+.result { padding: 15px; border-radius: 8px; margin: 10px 0; font-family: monospace; font-size: 13px; white-space: pre-wrap; }
+.success { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+.error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+.pending { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+button { background: #2563eb; color: white; border: none; padding: 12px 28px; border-radius: 8px; font-size: 15px; cursor: pointer; margin-top: 10px; }
+button:hover { background: #1d4ed8; }
+label { display: block; margin: 8px 0 3px; font-weight: bold; font-size: 13px; color: #374151; }
+input { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<h2>🔍 MDW API Debug Tool</h2>
+<p style="color:#64748b">Ye tool dono APIs ko test karega aur exact error batayega</p>
+
+<label>Name</label>
+<input id="name" value="Test Debug Lead" />
+<label>Email</label>
+<input id="email" value="debugtest@mdw.com" />
+<label>Phone</label>
+<input id="phone" value="9876543210" />
+
+<button onclick="testBothAPIs()">🚀 Dono APIs Test Karo</button>
+
+<div id="results"></div>
+
+<script>
+const APIS = [
+  { label: 'mdigitalwork.com CRM', url: 'https://mdigitalwork.com/crm/api/add_lead.php' },
+  { label: 'crm.mdigitalwork.com CRM', url: 'https://crm.mdigitalwork.com/crm/api/add_lead.php' }
+];
+
+async function testBothAPIs() {
+  const div = document.getElementById('results');
+  div.innerHTML = '';
+
+  const payload = {
+    full_name: document.getElementById('name').value,
+    email: document.getElementById('email').value,
+    phone: document.getElementById('phone').value,
+    lead_source: 'API Debug Test',
+    page_url: window.location.href,
+    message: 'Debug test from api_debug.html'
+  };
+
+  for (const api of APIS) {
+    const box = document.createElement('div');
+    box.className = 'result pending';
+    box.textContent = `⏳ Testing: ${api.label}\nURL: ${api.url}\n...sending...`;
+    div.appendChild(box);
+
+    try {
+      const start = Date.now();
+      const res = await fetch(api.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify(payload)
+      });
+      const ms = Date.now() - start;
+      let body;
+      try { body = await res.json(); } catch(e) { body = await res.text(); }
+
+      const ok = res.ok && (typeof body === 'object' ? body.status === 'success' : false);
+      box.className = 'result ' + (ok ? 'success' : 'error');
+      box.textContent = `${ok ? '✅' : '❌'} ${api.label}\nURL: ${api.url}\nHTTP Status: ${res.status}\nResponse Time: ${ms}ms\nResponse: ${JSON.stringify(body, null, 2)}`;
+    } catch(err) {
+      box.className = 'result error';
+      box.textContent = `❌ ${api.label}\nURL: ${api.url}\nERROR: ${err.message}\n\nAgar CORS error hai toh mdigitalwork.com ke add_lead.php mein origin allow nahi hai`;
+    }
+  }
+}
+</script>
+</body>
+</html>
